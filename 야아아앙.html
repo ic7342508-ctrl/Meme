@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>목련 알리미</title>
+<style>
+  :root {
+    --bg: #f7f1e3; --card: #ffffff; --text: #23332e; --sub: #7a8780;
+    --main: #2f6b5e; --warn: #e07a2f; --line: #e8dfca;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14201c; --card: #ffffff; --text: #23332e; --sub: #7a8780; --main: #2f6b5e; --warn: #e07a2f; --line: #e8dfca; }
+    body { color: #eef3ee; }
+    header p, .soon { color: #9fb0a7; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Noto Sans KR", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 84px; }
+  header { padding: 20px 20px 8px; }
+  header h1 { font-size: 22px; color: var(--main); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .logo { width: 32px; height: 32px; background: #fff; border-radius: 10px; padding: 3px; }
+  @media (prefers-color-scheme: dark) { header h1 { color: #6fcfb5; } }
+  header p { color: var(--sub); font-size: 14px; margin-top: 4px; }
+  .page { display: none; padding: 12px 16px; }
+  .page.active { display: block; }
+
+  /* 카드: 흰색 배경 + 오른쪽 아래에 아주 작은 목련 */
+  .card {
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 13v8' stroke='%23567a63' stroke-width='1.3' stroke-linecap='round'/%3E%3Cg fill='%23fff6f9' stroke='%23d98aa6' stroke-width='1'%3E%3Cellipse cx='12' cy='7' rx='3' ry='5.5' transform='rotate(-38 12 13)'/%3E%3Cellipse cx='12' cy='7' rx='3' ry='5.5' transform='rotate(38 12 13)'/%3E%3Cellipse cx='12' cy='7' rx='3' ry='5.5'/%3E%3C/g%3E%3C/svg%3E") no-repeat right 7px bottom 5px / 15px;
+    border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 18px; margin-bottom: 10px; color: #23332e;
+  }
+  .item { display: flex; align-items: center; gap: 10px; }
+  .item .info { flex: 1; min-width: 0; }
+  .item .title { font-size: 16px; font-weight: 600; word-break: break-all; }
+  .item .meta { font-size: 13px; color: var(--sub); margin-top: 2px; }
+  .dday { font-size: 18px; font-weight: 700; color: var(--main); min-width: 60px; text-align: right; }
+  .dday.urgent { color: var(--warn); }
+  .dday.past { color: var(--sub); font-size: 15px; font-weight: 500; }
+  .mini { background: none; border: none; color: var(--sub); font-family: inherit; font-size: 15px; padding: 4px; cursor: pointer; }
+  .alert { background: var(--warn); color: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
+  h2 { font-size: 16px; font-weight: 700; margin: 6px 2px 10px; }
+  @media (prefers-color-scheme: dark) { h2 { color: #eef3ee; } }
+  label { display: block; font-size: 13px; color: var(--sub); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 12px; font-size: 16px; font-family: inherit; border: 1px solid var(--line); border-radius: 12px; background: #fbf8ef; color: #23332e; }
+  textarea { resize: none; height: 90px; }
+  .btn { width: 100%; margin-top: 14px; padding: 14px; font-size: 16px; font-weight: 600; font-family: inherit; background: var(--main); color: #fff; border: none; border-radius: 14px; cursor: pointer; }
+  .empty { text-align: center; color: var(--sub); padding: 24px 0; font-size: 14px; line-height: 1.6; }
+  .classbar { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+  .classbar select { background: #fff; font-size: 17px; color: var(--main); }
+  .tag { display: inline-block; font-size: 12px; background: #e6f1ec; color: var(--main); border-radius: 8px; padding: 2px 8px; margin-bottom: 6px; }
+  .post { white-space: pre-wrap; word-break: break-all; line-height: 1.5; }
+  .postfoot { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); margin-top: 8px; }
+  .notice { font-size: 12px; color: var(--sub); margin: 6px 2px 10px; line-height: 1.5; }
+  nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; display: flex; background: #fff; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  nav button { flex: 1; padding: 10px 0 12px; background: none; border: none; color: #7a8780; font-family: inherit; font-size: 13px; cursor: pointer; }
+  nav button span { display: block; font-size: 22px; }
+  nav button.active { color: var(--main); font-weight: 700; }
+  .mealnav { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 12px; }
+  .mealnav .mini { font-size: 20px; color: #7a8780; }
+  .mealnav h2 { color: #23332e; }
+  @media (prefers-color-scheme: dark) { .mealnav h2 { color: #eef3ee !important; } }
+  .dish { padding: 3px 0; }
+  .calhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .calhead h2, .calhead .mini { color: #23332e; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; padding-bottom: 6px; }
+  .dow { font-size: 12px; color: #7a8780; padding: 4px 0; }
+  .day { position: relative; padding: 8px 0 12px; border-radius: 10px; font-size: 15px; cursor: pointer; }
+  .day.today { background: #e6f1ec; color: var(--main); }
+  .day.sel { outline: 2px solid var(--main); }
+  .dots { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); display: flex; gap: 2px; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--warn); display: block; }
+  .sortbar { display: flex; gap: 8px; margin-bottom: 10px; }
+  .sortbar input { flex: 1; background: #fff; }
+  .sortbar select { width: 112px; background: #fff; }
+  .cmts { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 6px; }
+  .cmt { font-size: 14px; padding: 4px 0; word-break: break-all; }
+  .cmt small { color: var(--sub); font-size: 11px; margin-left: 6px; }
+  .cin { display: flex; gap: 6px; margin-top: 6px; }
+  .cin input { padding: 8px 10px; font-size: 14px; }
+  .cin button { white-space: nowrap; color: var(--main); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: #23332e; font-family: inherit; font-size: 14px; cursor: pointer; }
+  .chip.on { background: var(--main); color: #fff; border-color: var(--main); font-weight: 600; }
+  .listhead { display: flex; align-items: center; justify-content: space-between; margin: 6px 2px 10px; }
+  .chk { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--main); background: #fff; color: #fff; font-size: 14px; cursor: pointer; padding: 0; }
+  .chk.on { background: var(--main); }
+  .item.isdone .title { text-decoration: line-through; color: #9aa5a0; }
+  .note { font-size: 13px; color: #b5541f; margin-top: 4px; word-break: break-all; }
+  .dots i.me { background: var(--main); }
+  .soon { text-align: center; color: var(--sub); padding: 40px 10px; line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13v8" stroke="#567a63" stroke-width="1.4" stroke-linecap="round"/><g fill="#fff6f9" stroke="#d98aa6" stroke-width="1"><ellipse cx="12" cy="7" rx="3" ry="5.5" transform="rotate(-38 12 13)"/><ellipse cx="12" cy="7" rx="3" ry="5.5" transform="rotate(38 12 13)"/><ellipse cx="12" cy="7" rx="3" ry="5.5"/></g></svg>목련 알리미</h1>
+  <p id="today"></p>
+</header>
+
+<!-- 일정 화면 -->
+<section id="page-calendar" class="page active">
+  <div class="classbar">
+    <select id="cls" onchange="changeClass()"></select>
+  </div>
+  <div id="cAlertBox"></div>
+  <div class="card">
+    <div class="calhead">
+      <button class="mini" onclick="moveMonth('c',-1)">◀</button>
+      <h2 id="cCalTitle" style="margin:0"></h2>
+      <button class="mini" onclick="moveMonth('c',1)">▶</button>
+    </div>
+    <div class="calgrid" id="cCalGrid"></div>
+  </div>
+  <div class="listhead"><h2 id="cListTitle" style="margin:0">다가오는 일정</h2><button class="mini" id="cDoneBtn" onclick="toggleDone('c')">완료한 일정 보기</button></div>
+  <div id="cList"></div>
+  <div class="card" style="margin-top:18px">
+    <h2>우리 반 일정 등록 (반장·선생님 전용)</h2>
+    <div id="pwBox">
+      <label>우리 반 비밀번호</label>
+      <input id="pw" type="password" autocomplete="off">
+    </div>
+    <div id="adminNote" class="notice" style="display:none">✅ 인증됨 <button class="mini" onclick="logoutAdmin()">해제</button></div>
+    <label>제목</label>
+    <input id="title" maxlength="40">
+    <label>날짜 (기한)</label>
+    <input id="date" type="date">
+    <label>종류</label>
+    <select id="type">
+      <option>수행평가</option><option>중간·기말고사</option><option>과제 제출</option><option>공지</option><option>기타</option>
+    </select>
+    <label>과목</label>
+    <input id="subject" maxlength="10">
+    <label>공지 내용 (선택)</label>
+    <input id="note" maxlength="100">
+    <button class="btn" onclick="addEvent('c')">우리 반에 일정 등록</button>
+  </div>
+</section>
+
+<!-- 내 일정 (나만 보이는 공간) -->
+<section id="page-mine" class="page">
+  <div id="mAlertBox"></div>
+  <div class="card">
+    <div class="calhead">
+      <button class="mini" onclick="moveMonth('m',-1)">◀</button>
+      <h2 id="mCalTitle" style="margin:0"></h2>
+      <button class="mini" onclick="moveMonth('m',1)">▶</button>
+    </div>
+    <div class="calgrid" id="mCalGrid"></div>
+  </div>
+  <div class="listhead"><h2 id="mListTitle" style="margin:0">다가오는 일정</h2><button class="mini" id="mDoneBtn" onclick="toggleDone('m')">완료한 일정 보기</button></div>
+  <div id="mList"></div>
+  <div class="card" style="margin-top:18px">
+    <h2>내 일정 등록</h2>
+    <p class="notice">나만 볼 수 있고, 이 기기에만 저장돼요.</p>
+    <label>제목</label>
+    <input id="mTitle" maxlength="40">
+    <label>날짜</label>
+    <input id="mDate" type="date">
+    <label>종류</label>
+    <select id="mType">
+      <option>수행평가</option><option>중간·기말고사</option><option>과제 제출</option><option>기타</option>
+    </select>
+    <label>과목</label>
+    <input id="mSubject" maxlength="10">
+    <button class="btn" onclick="addEvent('m')">내 일정 저장</button>
+  </div>
+</section>
+
+<!-- 게시판 화면 (익명) -->
+<section id="page-board" class="page">
+  <div class="chips" id="boards"></div>
+  <div class="card">
+    <h2 id="boardTitle">학교생활 게시판</h2>
+    <label>내용 (300자까지)</label>
+    <textarea id="ptext" maxlength="300" placeholder="이름 없이 올라가요. 친구를 비난하거나 개인정보를 쓰지 말아주세요."></textarea>
+    <button class="btn" onclick="addPost()">익명으로 올리기</button>
+  </div>
+  <p class="notice">🚩 부적절한 글은 신고해 주세요. 신고가 3번 쌓이면 자동으로 숨겨져요.</p>
+  <div class="sortbar">
+    <input id="q" placeholder="글 검색" oninput="renderPosts()">
+    <select id="sortSel" onchange="renderPosts()">
+      <option value="new">최신순</option><option value="old">오래된순</option><option value="rel">관련도순</option>
+    </select>
+  </div>
+  <div id="posts"></div>
+</section>
+
+<!-- 급식 화면 (준비 중) -->
+<section id="page-meal" class="page">
+  <div class="mealnav">
+    <button class="mini" onclick="moveMeal(-1)">◀</button>
+    <h2 id="mealDate" style="margin:0"></h2>
+    <button class="mini" onclick="moveMeal(1)">▶</button>
+  </div>
+  <div id="meals"></div>
+  <p class="notice">급식 정보는 NEIS 교육정보 개방 포털에서 가져와요.</p>
+</section>
+
+<nav>
+  <button class="active" onclick="showPage('calendar', this)"><span>📅</span>일정</button>
+  <button onclick="showPage('mine', this)"><span>📝</span>내 일정</button>
+  <button onclick="showPage('board', this)"><span>💬</span>게시판</button>
+  <button onclick="showPage('meal', this)"><span>🍚</span>급식</button>
+</nav>
+
+<script>
+  // ----- 내 기기 표시(토큰): 내가 쓴 글만 지울 수 있게 해주는 비밀 이름표 -----
+  function store(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+  }
+  let token = store('tk');
+  if (!token) { token = Math.random().toString(36).slice(2) + Date.now().toString(36); store('tk', token); }
+
+  // ----- 서버와 대화하는 함수 -----
+  async function api(method, url, data) {
+    try {
+      const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: data ? JSON.stringify(data) : undefined });
+      return await r.json();
+    } catch (e) { return { error: '인터넷 연결을 확인해 주세요.' }; }
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // ----- 반 선택: 1학년 1~9반, 2·3학년 1~8반 -----
+  const sel = document.getElementById('cls');
+  let opts = '<option value="">반을 선택하세요</option>';
+  [[1, 9], [2, 8], [3, 8]].forEach(([g, n]) => {
+    opts += '<optgroup label="' + g + '학년">';
+    for (let c = 1; c <= n; c++) opts += '<option value="' + g + '-' + c + '">' + g + '학년 ' + c + '반</option>';
+    opts += '</optgroup>';
+  });
+  sel.innerHTML = opts;
+  sel.value = store('cls') || '';
+  function changeClass() { store('cls', sel.value); S.c.selDay = null; refreshPw(); loadEvents(); }
+
+  // ----- D-day -----
+  function daysLeft(d) {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    return Math.round((new Date(d + 'T00:00:00') - t) / 86400000);
+  }
+  const ddayText = n => n === 0 ? 'D-Day' : (n > 0 ? 'D-' + n : '지남');
+
+  // ----- 일정 -----
+  let evs = [], mine = [], done = [];
+  try { mine = JSON.parse(store('mine') || '[]'); done = JSON.parse(store('done') || '[]'); } catch (e) {}
+  function firstOfMonth() { const d = new Date(); d.setDate(1); return d; }
+  // c = 우리 반 일정(서버), m = 내 일정(내 기기)
+  const S = { c: { month: firstOfMonth(), selDay: null, showDone: false }, m: { month: firstOfMonth(), selDay: null, showDone: false } };
+  const $ = (sc, name) => document.getElementById(sc + name);
+  const saveMine = () => store('mine', JSON.stringify(mine));
+  const saveDone = () => store('done', JSON.stringify(done));
+  const pwKey = () => 'pw:' + sel.value;
+  const classPw = () => (sel.value && store(pwKey())) || '';   // 반별로 저장된 비밀번호
+  const events = sc => (sc === 'c' ? evs : mine).map(e => ({ ...e, key: sc + e.id }));
+  const visible = sc => events(sc).filter(e => S[sc].showDone || !done.includes(e.key)).sort((a, b) => a.date.localeCompare(b.date));
+
+  function moveMonth(sc, n) { S[sc].month.setMonth(S[sc].month.getMonth() + n); renderCal(sc); }
+  function pickDay(sc, d) { S[sc].selDay = S[sc].selDay === d ? null : d; renderCal(sc); renderList(sc); }
+  function toggleDone(sc) { S[sc].showDone = !S[sc].showDone; $(sc, 'DoneBtn').textContent = S[sc].showDone ? '완료한 일정 숨기기' : '완료한 일정 보기'; renderAll(); }
+  function toggleCheck(key) { done = done.includes(key) ? done.filter(k => k !== key) : done.concat(key); saveDone(); renderAll(); }
+
+  function renderCal(sc) {
+    const mo = S[sc].month, y = mo.getFullYear(), m = mo.getMonth(), vis = visible(sc);
+    $(sc, 'CalTitle').textContent = y + '년 ' + (m + 1) + '월';
+    const first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate(), today = ymd(new Date());
+    let g = '일월화수목금토'.split('').map(d => '<div class="dow">' + d + '</div>').join('');
+    for (let i = 0; i < first; i++) g += '<div></div>';
+    for (let d = 1; d <= last; d++) {
+      const ds = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      const n = vis.filter(e => e.date === ds).length;
+      g += '<div class="day' + (ds === today ? ' today' : '') + (ds === S[sc].selDay ? ' sel' : '') + '" onclick="pickDay(\'' + sc + '\',\'' + ds + '\')">' + d +
+        (n ? '<span class="dots">' + '<i></i>'.repeat(Math.min(n, 3)) + '</span>' : '') + '</div>';
+    }
+    $(sc, 'CalGrid').innerHTML = g;
+  }
+  function renderList(sc) {
+    const vis = visible(sc), sd = S[sc].selDay;
+    const shown = sd ? vis.filter(e => e.date === sd) : vis.filter(e => daysLeft(e.date) >= 0);
+    $(sc, 'ListTitle').textContent = sd ? (+sd.slice(5, 7)) + '월 ' + (+sd.slice(8)) + '일 일정' : '다가오는 일정';
+    const canDel = sc === 'm' || !!classPw();
+    $(sc, 'List').innerHTML = shown.length ? shown.map(e => {
+      const n = daysLeft(e.date), cls = n < 0 ? 'past' : (n <= 3 ? 'urgent' : ''), isDone = done.includes(e.key);
+      return '<div class="card item' + (isDone ? ' isdone' : '') + '">' +
+        '<button class="chk' + (isDone ? ' on' : '') + '" onclick="toggleCheck(\'' + e.key + '\')" aria-label="완료 체크">' + (isDone ? '✓' : '') + '</button>' +
+        '<div class="info"><div class="title">' + escapeHtml(e.title) + '</div>' +
+        '<div class="meta">' + escapeHtml(e.type) + (e.subject ? ' · ' + escapeHtml(e.subject) : '') + ' · ' + e.date + '</div>' +
+        (e.note ? '<div class="note">📢 ' + escapeHtml(e.note) + '</div>' : '') + '</div>' +
+        '<div class="dday ' + cls + '">' + ddayText(n) + '</div>' +
+        (canDel ? '<button class="mini" onclick="delEvent(\'' + sc + '\',' + e.id + ')" aria-label="삭제">✕</button>' : '') + '</div>';
+    }).join('') : '<div class="empty">' + (sd ? '이 날은 일정이 없어요.' : (sc === 'c' && !sel.value ? '위에서 우리 반을 선택하면<br>반 일정이 보여요.' : (sc === 'm' ? '아직 내 일정이 없어요.<br>아래에서 등록해 보세요.' : '다가오는 일정이 없어요.'))) + '</div>';
+  }
+  function renderAlert(sc) {
+    const soon = visible(sc).filter(e => { const n = daysLeft(e.date); return n >= 0 && n <= 3; });
+    $(sc, 'AlertBox').innerHTML = soon.length
+      ? '<div class="alert">⏰ 3일 안에 ' + soon.length + '개 일정이 있어요: ' + escapeHtml(soon[0].title) + (soon.length > 1 ? ' 외' : '') + '</div>' : '';
+  }
+  function renderAll() { ['c', 'm'].forEach(sc => { renderCal(sc); renderList(sc); renderAlert(sc); }); }
+
+  async function loadEvents() {
+    if (!sel.value) { evs = []; renderAll(); return; }
+    const r = await api('GET', '/api/events?cls=' + sel.value + '&t=' + token);
+    if (Array.isArray(r)) evs = r;
+    renderAll();
+  }
+
+  // 이 반의 비밀번호가 저장돼 있으면 비밀번호 칸을 숨김
+  function refreshPw() {
+    const has = !!classPw();
+    document.getElementById('pwBox').style.display = has ? 'none' : 'block';
+    document.getElementById('adminNote').style.display = has ? 'block' : 'none';
+  }
+  function logoutAdmin() { store(pwKey(), ''); refreshPw(); renderAll(); }
+
+  async function addEvent(sc) {
+    const g = id => document.getElementById(sc === 'm' ? 'm' + id[0].toUpperCase() + id.slice(1) : id);
+    const title = g('title').value.trim(), date = g('date').value;
+    if (!title || !date) { alert('제목과 날짜를 입력해 주세요.'); return; }
+    const rec = { title, date, type: g('type').value, subject: g('subject').value.trim() };
+    if (sc === 'm') {
+      mine.push({ id: Date.now(), ...rec }); saveMine();   // 내 일정은 내 기기에만 저장
+    } else {
+      if (!sel.value) { alert('먼저 우리 반을 선택해 주세요.'); return; }
+      rec.note = g('note').value.trim();
+      const pw = classPw() || g('pw').value;
+      if (!pw) { alert('우리 반 비밀번호를 입력해 주세요.'); return; }
+      const r = await api('POST', '/api/events', { cls: sel.value, ...rec, pw });
+      if (r.error) { alert(r.error); if (r.badpw) { store(pwKey(), ''); refreshPw(); } return; }
+      store(pwKey(), pw); g('pw').value = ''; g('note').value = '';
+      refreshPw();
+    }
+    g('title').value = ''; g('subject').value = '';
+    await loadEvents(); renderAll();
+  }
+  async function delEvent(sc, id) {
+    if (!confirm('이 일정을 삭제할까요?')) return;
+    if (sc === 'm') { mine = mine.filter(e => e.id !== id); saveMine(); renderAll(); return; }
+    const r = await api('DELETE', '/api/events/' + id + '?pw=' + encodeURIComponent(classPw()));
+    if (r.error) { alert(r.error); if (r.badpw) { store(pwKey(), ''); refreshPw(); } }
+    loadEvents();
+  }
+
+  // ----- 게시판 -----
+  function ago(id) {
+    const m = Math.floor((Date.now() - id) / 60000);
+    return m < 1 ? '방금 전' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전';
+  }
+  const BOARDS = ['학교생활', 'Q&A', '건의사항', '자유'];
+  let board = store('board') || '학교생활';
+  if (!BOARDS.includes(board)) board = '학교생활';
+  // 예전에 쓴 글의 주제 이름도 새 게시판으로 맞춰줌
+  const normCat = c => /Q&A/i.test(c) ? 'Q&A' : /건의/.test(c) ? '건의사항' : (BOARDS.includes(c) ? c : '자유');
+  function setBoard(i) { board = BOARDS[i]; store('board', board); renderPosts(); }
+  function renderBoards() {
+    document.getElementById('boards').innerHTML = BOARDS.map((b, i) =>
+      '<button class="chip' + (b === board ? ' on' : '') + '" onclick="setBoard(' + i + ')">' + escapeHtml(b) + ' ' + allPosts.filter(x => normCat(x.category) === b).length + '</button>').join('');
+    document.getElementById('boardTitle').textContent = board + ' 게시판';
+  }
+  let allPosts = [];
+  async function loadPosts() {
+    const r = await api('GET', '/api/posts?t=' + token);
+    if (!Array.isArray(r)) { document.getElementById('posts').innerHTML = '<div class="empty">불러오지 못했어요.</div>'; return; }
+    allPosts = r; renderPosts();
+  }
+  function renderPosts() {
+    renderBoards();
+    const q = document.getElementById('q').value.trim().toLowerCase(), mode = document.getElementById('sortSel').value;
+    const has = (s, w) => String(s).toLowerCase().includes(w);
+    // 관련도 점수: 검색어가 글에 있으면 +3, 댓글에 있으면 댓글마다 +1, 댓글이 많을수록 +2씩
+    const score = x => (q ? (has(x.text, q) ? 3 : 0) + x.comments.filter(c => has(c.text, q)).length : 0) * 10 + x.comments.length * 2;
+    let list = allPosts.filter(x => normCat(x.category) === board).filter(x => !q || has(x.text, q) || x.comments.some(c => has(c.text, q)));
+    list.sort((a, b) => mode === 'old' ? a.id - b.id : mode === 'rel' ? (score(b) - score(a)) || (b.id - a.id) : b.id - a.id);
+    document.getElementById('posts').innerHTML = list.length ? list.map(x =>
+      '<div class="card"><div class="post">' + escapeHtml(x.text) + '</div>' +
+      '<div class="postfoot"><span>익명 · ' + ago(x.id) + ' · 댓글 ' + x.comments.length + '</span><span>' +
+      (x.mine ? '<button class="mini" onclick="delItem(\'posts\',' + x.id + ')">삭제</button>' : '<button class="mini" onclick="report(' + x.id + ')">🚩 신고</button>') +
+      '</span></div><div class="cmts">' +
+      x.comments.map(c => '<div class="cmt">익명 ' + escapeHtml(c.text) + '<small>' + ago(c.id) + '</small>' +
+        (c.mine ? '<button class="mini" onclick="delComment(' + x.id + ',' + c.id + ')">삭제</button>' : '') + '</div>').join('') +
+      '<div class="cin"><input id="ci-' + x.id + '" maxlength="200" placeholder="댓글 쓰기"><button class="mini" onclick="addComment(' + x.id + ')">등록</button></div>' +
+      '</div></div>').join('') : '<div class="empty">' + (q ? '검색 결과가 없어요.' : '아직 글이 없어요.<br>첫 글을 남겨 보세요.') + '</div>';
+  }
+  async function addComment(pid) {
+    const inp = document.getElementById('ci-' + pid), text = inp.value.trim();
+    if (!text) return;
+    const r = await api('POST', '/api/posts/' + pid + '/comments', { text, token });
+    if (r.error) { alert(r.error); return; }
+    loadPosts();
+  }
+  async function delComment(pid, cid) {
+    if (!confirm('댓글을 삭제할까요?')) return;
+    const r = await api('DELETE', '/api/posts/' + pid + '/comments/' + cid + '?t=' + token);
+    if (r.error) alert(r.error);
+    loadPosts();
+  }
+  async function addPost() {
+    const text = document.getElementById('ptext').value.trim();
+    if (!text) { alert('내용을 입력해 주세요.'); return; }
+    const r = await api('POST', '/api/posts', { text, category: board, token });
+    if (r.error) { alert(r.error); return; }
+    document.getElementById('ptext').value = '';
+    loadPosts();
+  }
+  async function report(id) {
+    if (!confirm('이 글을 신고할까요?')) return;
+    await api('POST', '/api/posts/' + id + '/report', { token });
+    alert('신고가 접수됐어요.'); loadPosts();
+  }
+
+  // ----- 삭제 (내가 쓴 것만) -----
+  async function delItem(kind, id) {
+    if (!confirm('정말 삭제할까요?')) return;
+    const r = await api('DELETE', '/api/' + kind + '/' + id + '?t=' + token);
+    if (r.error) alert(r.error);
+    kind === 'events' ? loadEvents() : loadPosts();
+  }
+
+
+  // ----- 급식 -----
+  let mealDay = new Date();
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function moveMeal(n) { mealDay.setDate(mealDay.getDate() + n); loadMeal(); }
+  async function loadMeal() {
+    document.getElementById('mealDate').textContent = (mealDay.getMonth() + 1) + '월 ' + mealDay.getDate() + '일 (' + '일월화수목금토'[mealDay.getDay()] + ')';
+    const box = document.getElementById('meals');
+    box.innerHTML = '<div class="empty">불러오는 중...</div>';
+    const m = await api('GET', '/api/meal?date=' + ymd(mealDay));
+    if (m.error) { box.innerHTML = '<div class="empty">' + escapeHtml(m.error) + '</div>'; return; }
+    box.innerHTML = m.length ? m.map(x =>
+      '<div class="card"><span class="tag">' + escapeHtml(x.name) + (x.kcal ? ' · ' + escapeHtml(x.kcal) : '') + '</span>' +
+      x.dishes.map(d => '<div class="dish">' + escapeHtml(d) + '</div>').join('') + '</div>'
+    ).join('') : '<div class="empty">이 날은 급식 정보가 없어요.<br>(주말, 방학, 시험 기간일 수 있어요)</div>';
+  }
+
+  // ----- 하단 탭 -----
+  function showPage(name, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (name === 'board') loadPosts(); if (name === 'calendar') loadEvents();
+    if (name === 'mine') renderAll();
+    if (name === 'meal') loadMeal();
+  }
+
+  // ----- 시작 -----
+  const now = new Date();
+  document.getElementById('today').textContent = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + '일월화수목금토'[now.getDay()] + '요일';
+  renderBoards();
+  refreshPw();
+  loadEvents();
+  setInterval(loadEvents, 30000);
+</script>
+</body>
+</html>
